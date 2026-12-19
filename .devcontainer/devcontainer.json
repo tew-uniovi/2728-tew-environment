@@ -1,0 +1,77 @@
+{
+  "name": "TEW - Java + Deno + Rust",
+  "image": "mcr.microsoft.com/devcontainers/base:ubuntu-24.04",
+
+  "features": {
+    "ghcr.io/devcontainers/features/java:1": {
+      "version": "25",
+      "jdkDistro": "tem",
+      "installMaven": "true",
+      "mavenVersion": "3.10.0"
+    },
+    "ghcr.io/devcontainers/features/rust:1": {
+      "profile": "default"
+    },
+    "ghcr.io/devcontainers-community/features/deno:1": {},
+    "ghcr.io/devcontainers/features/docker-outside-of-docker:1": {}
+  },
+
+  // Cachés persistentes: no se vuelve a bajar medio Maven Central al reconstruir.
+  "mounts": [
+    "source=tew-m2,target=/home/vscode/.m2,type=volume",
+    "source=tew-cargo-registry,target=/usr/local/cargo/registry,type=volume",
+    "source=tew-deno-cache,target=/home/vscode/.cache/deno,type=volume",
+    // opencode: credenciales (opencode auth login) y sesiones sobreviven a las reconstrucciones
+    "source=tew-opencode-data,target=/home/vscode/.local/share/opencode,type=volume",
+    "source=tew-opencode-config,target=/home/vscode/.config/opencode,type=volume"
+  ],
+
+  "containerEnv": {
+    "WORKSPACE": "${containerWorkspaceFolder}",
+    // URL del repositorio de tu aquaapp (variable de entorno de tu máquina; opcional)
+    "PROYECTO_URL": "${localEnv:PROYECTO_URL}"
+  },
+
+  // Puertos de aquaapp: cliente (80), backend (8080), auth (9000)
+  "forwardPorts": [80, 8080, 9000],
+  "portsAttributes": {
+    "80": { "label": "aquaapp-cliente (Deno)", "onAutoForward": "notify" },
+    "8080": { "label": "aquaapp-backend (Spring)" },
+    "9000": { "label": "aquaapp-auth (Rust)" }
+  },
+
+  "postCreateCommand": "bash .devcontainer/post-create.sh",
+
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        // Los mismos que lleva el VS Code portátil de entornoTEW28
+        "vscjava.vscode-java-pack",
+        "redhat.java",
+        "vscjava.vscode-java-debug",
+        "vscjava.vscode-java-test",
+        "vscjava.vscode-java-dependency",
+        "vscjava.vscode-maven",
+        "vscjava.vscode-gradle",
+        "rust-lang.rust-analyzer",
+        "tamasfe.even-better-toml",
+        "dbaeumer.vscode-eslint",
+        // Añadidos para este dev container
+        "denoland.vscode-deno",
+        "esbenp.prettier-vscode",
+        "eamodio.gitlens",
+        "sst-dev.opencode",
+        "ms-azuretools.vscode-docker"
+      ],
+      "settings": {
+        // Deno solo en el cliente: en el resto de carpetas estorbaría
+        "deno.enablePaths": ["dir-aquaapp/aquaapp-cliente"],
+        "java.jdt.ls.java.home": "/usr/local/sdkman/candidates/java/current",
+        "rust-analyzer.linkedProjects": ["dir-aquaapp/aquaapp-auth/Cargo.toml"],
+        // Prettier formatea TypeScript (si no, chocaría con el formateador de Deno)
+        "[typescript]": { "editor.defaultFormatter": "esbenp.prettier-vscode" },
+        "files.eol": "\n"
+      }
+    }
+  }
+}
